@@ -1,0 +1,168 @@
+{% extends 'courses/base.html' %}
+
+{% block title %}登录 - 在线选课系统{% endblock %}
+
+{% block content %}
+<style>
+    /* 登录页面特定样式 */
+    .login-container {
+        min-height: 80vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 0;
+    }
+    
+    .login-card {
+        width: 100%;
+        max-width: 500px;
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow-hover);
+        overflow: hidden;
+        transition: var(--transition);
+    }
+    
+    .login-card:hover {
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+    }
+    
+    .login-header {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        color: white;
+        padding: 2rem 1.5rem;
+        text-align: center;
+    }
+    
+    .login-header h3 {
+        color: white;
+        margin: 0;
+        font-size: 1.8rem;
+        font-weight: 600;
+    }
+    
+    .login-body {
+        padding: 2rem 1.5rem;
+    }
+    
+    .form-group {
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-group .form-control {
+        padding: 0.75rem 1rem;
+        height: calc(2.5rem + 2px);
+        border-radius: var(--border-radius);
+        border: 1px solid #ddd;
+        transition: var(--transition);
+    }
+    
+    .form-group .form-control:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.15);
+    }
+    
+    .login-button {
+        background: var(--primary-color);
+        color: white;
+        border: none;
+        border-radius: var(--border-radius);
+        padding: 0.75rem 1.5rem;
+        font-size: 1rem;
+        font-weight: 600;
+        width: 100%;
+        cursor: pointer;
+        transition: var(--transition);
+        margin-top: 1rem;
+    }
+    
+    .login-button:hover {
+        background: var(--secondary-color);
+        transform: translateY(-2px);
+        box-shadow: var(--shadow);
+    }
+    
+    .register-links {
+        margin-top: 2rem;
+        text-align: center;
+    }
+    
+    .register-links p {
+        margin-bottom: 1rem;
+        color: var(--text-color);
+    }
+    
+    .register-options {
+        display: flex;
+        gap: 0.75rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    
+    .register-btn {
+        flex: 1;
+        min-width: 120px;
+        transition: var(--transition);
+    }
+    
+    .register-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow);
+    }
+</style>
+
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <h3>用户登录</h3>
+        </div>
+        <div class="login-body">
+            <!-- 单一登录表单，包含角色下拉选择 -->
+            <form method="post" action="{% url 'login' %}">
+                {% csrf_token %}
+                
+                <!-- 角色选择下拉列表 -->
+                <div class="form-group">
+                    <label for="role" class="form-label">请选择登录角色</label>
+                    <select id="role" name="role" class="form-select" required>
+                        <option value="">-- 请选择角色 --</option>
+                        <option value="STUDENT">学生</option>
+                        <option value="TEACHER">教师</option>
+                        <option value="ADMIN">管理员</option>
+                    </select>
+                </div>
+                
+                <!-- 用户名输入 -->
+                <div class="form-group">
+                    <label for="{{ form.username.id_for_label }}" class="form-label">{{ form.username.label }}</label>
+                    <div>
+                        {{ form.username }}
+                    </div>
+                </div>
+                
+                <!-- 密码输入 -->
+                <div class="form-group">
+                    <label for="{{ form.password.id_for_label }}" class="form-label">{{ form.password.label }}</label>
+                    <div>
+                        {{ form.password }}
+                    </div>
+                </div>
+                
+                <!-- 登录按钮 -->
+                <button type="submit" class="login-button">登录</button>
+            </form>
+            
+            <!-- 注册链接 -->
+            <div class="register-links">
+                <p>还没有账号？请选择以下方式注册：</p>
+                <div class="register-options">
+                    <a href="{% url 'register_student' %}" class="btn btn-outline-success register-btn">学生注册</a>
+                    <a href="{% url 'register_teacher' %}" class="btn btn-outline-success register-btn">教师注册</a>
+                    <a href="{% url 'register_admin' %}" class="btn btn-outline-success register-btn">管理员注册</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

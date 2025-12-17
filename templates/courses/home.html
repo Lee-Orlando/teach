@@ -1,0 +1,58 @@
+{% extends 'courses/base.html' %}
+
+{% block title %}首页 - 热门课程{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="mb-4">点击量前十热门课程</h1>
+    
+    <!-- 点击量前十课程区域 -->
+    {% if top_viewed_courses %}
+    <div class="mb-6">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4">
+            {% for course in top_viewed_courses %}
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-8">
+                                <h5 class="card-title">{{ course.name }}</h5>
+                            </div>
+                            <div class="col-4 text-end">
+                                <span class="badge bg-primary text-white">TOP {{ forloop.counter }}</span>
+                            </div>
+                        </div>
+                        <p class="card-text text-muted">教师：{{ course.teacher.username }}</p>
+                        <p class="card-text">{{ course.description|truncatechars:80 }}</p>
+                        <div class="row mb-2">
+                            <div class="col-6">
+                                <span class="badge bg-secondary">学分：{{ course.credits }}</span>
+                            </div>
+                            <div class="col-6 text-end">
+                                <span class="badge bg-success text-white">点击量：{{ course.views }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <a href="{% url 'course_detail' course.id %}" class="btn btn-primary btn-block">查看详情</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info" role="alert">
+        暂无课程数据
+    </div>
+    {% endif %}
+    
+    <!-- 跳转到全部课程列表的按钮 -->
+    <div class="text-center mt-6">
+        <a href="{% url 'courses_list' %}" class="btn btn-lg btn-outline-primary">查看全部课程</a>
+    </div>
+    
+
+</div>
+
+{% endblock %}

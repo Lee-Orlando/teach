@@ -1,0 +1,238 @@
+{% extends 'courses/base.html' %}
+
+{% block title %}管理员中心 - 在线选课系统{% endblock %}
+
+{% block content %}
+<style>
+    /* 仪表盘特定样式 */
+    .dashboard-header {
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid var(--primary-color);
+    }
+    
+    .dashboard-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--secondary-color);
+        margin-bottom: 0;
+    }
+    
+    /* 统计卡片样式 - 增强可见性 */
+    .stats-card {
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+        padding: 2rem;
+        text-align: center;
+        color: white !important;
+        transition: var(--transition);
+        height: 200px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        overflow: visible !important;
+        background-color: #4361ee; /* 默认背景色 */
+        border: 2px solid #ffffff;
+    }
+    
+    /* 明确的背景色，提高对比度 */
+    .stats-card.bg-blue {
+        background-color: #2563eb !important;
+    }
+    
+    .stats-card.bg-indigo {
+        background-color: #4f46e5 !important;
+    }
+    
+    .stats-card.bg-green {
+        background-color: #15803d !important;
+    }
+    
+    .stats-card.bg-purple {
+        background-color: #9333ea !important;
+    }
+    
+    .stats-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-hover);
+    }
+    
+    /* 数据值样式 - 强制可见 */
+    .stats-card .stats-value {
+        font-size: 3rem !important;
+        font-weight: 700 !important;
+        margin-bottom: 0.5rem;
+        color: white !important;
+        text-shadow: 0 2px 8px rgba(0,0,0,0.3) !important;
+        z-index: 100 !important;
+        position: relative;
+        display: block;
+        line-height: 1;
+    }
+    
+    /* 标签样式 - 强制可见 */
+    .stats-card .stats-label {
+        font-size: 1.1rem !important;
+        font-weight: 500 !important;
+        color: white !important;
+        text-shadow: 0 1px 4px rgba(0,0,0,0.3) !important;
+        z-index: 100 !important;
+        position: relative;
+        display: block;
+        line-height: 1.2;
+    }
+    
+    /* 表格样式 */
+    .data-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        margin-bottom: 2rem;
+        border-radius: var(--border-radius);
+        overflow: hidden;
+        box-shadow: var(--shadow);
+    }
+    
+    .data-table th,
+    .data-table td {
+        padding: 1rem 1.25rem;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .data-table th {
+        background-color: var(--primary-color);
+        color: white;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.05rem;
+    }
+    
+    .data-table tbody tr {
+        background-color: white;
+        transition: var(--transition);
+    }
+    
+    .data-table tbody tr:hover {
+        background-color: rgba(67, 97, 238, 0.05);
+        transform: translateX(2px);
+    }
+    
+    .data-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+    
+    /* 表格响应式 */
+    @media (max-width: 768px) {
+        .data-table {
+            font-size: 0.9rem;
+        }
+        
+        .data-table th,
+        .data-table td {
+            padding: 0.75rem 0.5rem;
+        }
+    }
+    
+    @media (max-width: 575.98px) {
+        .data-table {
+            display: block;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+    }
+</style>
+
+<h1 class="dashboard-title">管理员中心 - 数据概览</h1>
+
+<!-- 数据统计文本（替代卡片显示） -->
+<div class="alert alert-info mb-6">
+    <p class="mb-0">统计信息：学生总数 {{ total_students }} 人，教师总数 {{ total_teachers }} 人，课程总数 {{ total_courses }} 门，选课总数 {{ total_enrollments }} 人次</p>
+</div>
+
+<!-- 快速操作 -->
+<div class="card mb-6">
+    <div class="card-body">
+        <h5 class="card-title">快速操作</h5>
+        <div class="row">
+            <div class="col-md-4">
+                <a href="{% url 'create_course' %}" class="btn btn-primary btn-block mb-2">创建新课程</a>
+            </div>
+            <div class="col-md-4">
+                <a href="{% url 'courses_list' %}" class="btn btn-secondary btn-block mb-2">查看所有课程</a>
+            </div>
+            <div class="col-md-4">
+                            <a href="{% url 'admin_manage_views' %}" class="btn btn-info btn-block mb-2">管理课程点击量</a>
+                        </div>
+        </div>
+    </div>
+</div>
+
+<!-- 课程列表 -->
+<h2 class="mb-4 mt-6">所有课程</h2>
+<div class="table-responsive">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>课程名称</th>
+                <th>授课教师</th>
+                <th>学分</th>
+                <th>容量</th>
+                <th>已选人数</th>
+                <th>创建时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for course in courses %}
+            <tr>
+                <td>{{ course.name }}</td>
+                <td>{{ course.teacher.username }}</td>
+                <td>{{ course.credits }}</td>
+                <td>{{ course.capacity }}</td>
+                <td>{{ course.enrolled_count }}</td>
+                <td>{{ course.created_at|date:'Y-m-d H:i' }}</td>
+                <td>
+                    <a href="{% url 'course_detail' course.id %}" class="btn btn-sm btn-primary">查看</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" class="text-center">暂无课程数据</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- 选课情况 -->
+<h2 class="mt-6 mb-4">选课情况</h2>
+<div class="table-responsive">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>学生</th>
+                <th>课程</th>
+                <th>授课教师</th>
+                <th>选课时间</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for enrollment in enrollments %}
+            <tr>
+                <td>{{ enrollment.student.username }}</td>
+                <td>{{ enrollment.course.name }}</td>
+                <td>{{ enrollment.course.teacher.username }}</td>
+                <td>{{ enrollment.enrolled_at|date:'Y-m-d H:i' }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="text-center">暂无选课数据</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

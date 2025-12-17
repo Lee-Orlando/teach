@@ -1,0 +1,250 @@
+{% extends 'courses/base.html' %}
+
+{% block title %}学生中心 - 在线选课系统{% endblock %}
+
+{% block content %}
+<style>
+    /* 学生仪表盘特定样式 */
+    .dashboard-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--secondary-color, #333);
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid var(--primary-color, #007bff);
+    }
+    
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--secondary-color, #333);
+        margin: 2.5rem 0 1.5rem;
+        position: relative;
+        padding-left: 1rem;
+    }
+    
+    .section-title::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background-color: var(--primary-color, #007bff);
+        border-radius: 2px;
+    }
+    
+    /* 课程卡片样式 */
+    .course-card {
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        border: none;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        height: 100%;
+        overflow: hidden;
+        position: relative;
+    }
+    
+    .course-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+    }
+    
+    .course-card-header {
+        background: linear-gradient(135deg, var(--primary-color, #007bff), var(--secondary-color, #333));
+        color: white;
+        padding: 1.5rem;
+        position: relative;
+    }
+    
+    .course-card-header::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 5px;
+        background: linear-gradient(90deg, rgba(255,255,255,0.3), rgba(255,255,255,0));
+    }
+    
+    .course-card-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+    
+    .course-card-body {
+        padding: 1.5rem;
+    }
+    
+    .course-info {
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        font-size: 0.95rem;
+        color: #6c757d;
+    }
+    
+    .course-info i {
+        margin-right: 0.5rem;
+        color: var(--primary-color, #007bff);
+    }
+    
+    .course-actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+    
+    /* 未选课状态样式 */
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        border: 2px dashed #dee2e6;
+    }
+    
+    .empty-state-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+    
+    .empty-state-text {
+        font-size: 1.1rem;
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+    
+    /* 响应式调整 */
+    @media (max-width: 767.98px) {
+        .course-actions {
+            flex-direction: column;
+        }
+        
+        .course-actions .btn {
+            width: 100%;
+        }
+    }
+</style>
+
+<h1 class="dashboard-title">学生中心 - {{ user.username }}</h1>
+
+<!-- 已选课程 -->
+<h2 class="section-title">已选课程</h2>
+<div class="row gap-4">
+    {% for enrollment in enrollments %}
+    <div class="col-md-4">
+        <div class="course-card">
+            {% if enrollment.course.cover_image %}
+            <img src="{{ enrollment.course.cover_image.url }}" class="w-100" alt="{{ enrollment.course.name }}" style="height: 160px; object-fit: cover;">
+            {% else %}
+            <div class="w-100 bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 160px;">
+                <span class="text-lg">暂无封面图片</span>
+            </div>
+            {% endif %}
+            <div class="course-card-header">
+                <h5 class="course-card-title">{{ enrollment.course.name }}</h5>
+            </div>
+            <div class="course-card-body">
+                <div class="course-info">
+                    <i class="fas fa-user-tie"></i>
+                    <span>授课教师：{{ enrollment.course.teacher.username }}</span>
+                </div>
+                <div class="course-info">
+                    <i class="fas fa-graduation-cap"></i>
+                    <span>学分：{{ enrollment.course.credits }}</span>
+                </div>
+                <div class="course-info">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>选课时间：{{ enrollment.enrolled_at|date:'Y-m-d H:i' }}</span>
+                </div>
+                <p class="card-text mb-3">{{ enrollment.course.description|truncatechars:100 }}</p>
+                <div class="course-actions">
+                    <a href="{% url 'course_detail' enrollment.course.id %}" class="btn btn-outline-primary flex-1">查看详情</a>
+                    <a href="{% url 'drop_course' enrollment.course.id %}" class="btn btn-outline-danger flex-1">退课</a>
+                </div>
+                
+                <!-- 底部图片 -->
+                {% if enrollment.course.bottom_image %}
+                <div class="mt-2">
+                    <img src="{{ enrollment.course.bottom_image.url }}" alt="{{ enrollment.course.name }} 底部图片" class="w-100 rounded" style="height: 120px; object-fit: cover;">
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="empty-state">
+            <div class="empty-state-icon">📚</div>
+            <p class="empty-state-text">您还没有选择任何课程</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- 可选课程 -->
+<h2 class="section-title">可选课程</h2>
+<div class="row gap-4">
+    {% for course in available_courses %}
+    <div class="col-md-4">
+        <div class="course-card">
+            {% if course.cover_image %}
+            <img src="{{ course.cover_image.url }}" class="w-100" alt="{{ course.name }}" style="height: 160px; object-fit: cover;">
+            {% else %}
+            <div class="w-100 bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 160px;">
+                <span class="text-lg">暂无封面图片</span>
+            </div>
+            {% endif %}
+            <div class="course-card-header" style="background: linear-gradient(135deg, #4CAF50, #2E7D32);">
+                <h5 class="course-card-title">{{ course.name }}</h5>
+                {% if course.enrolled_count < course.capacity %}
+                <span class="badge bg-success bg-opacity-75">可报名</span>
+                {% else %}
+                <span class="badge bg-danger bg-opacity-75">已满</span>
+                {% endif %}
+            </div>
+            <div class="course-card-body">
+                <div class="course-info">
+                    <i class="fas fa-user-tie"></i>
+                    <span>授课教师：{{ course.teacher.username }}</span>
+                </div>
+                <div class="course-info">
+                    <i class="fas fa-graduation-cap"></i>
+                    <span>学分：{{ course.credits }}</span>
+                </div>
+                <div class="course-info">
+                    <i class="fas fa-users"></i>
+                    <span>已选/容量：{{ course.enrolled_count }}/{{ course.capacity }}</span>
+                </div>
+                <p class="card-text mb-3">{{ course.description|truncatechars:100 }}</p>
+                <div class="course-actions">
+                    <a href="{% url 'course_detail' course.id %}" class="btn btn-outline-primary flex-1">查看详情</a>
+                    {% if course.enrolled_count < course.capacity %}
+                    <a href="{% url 'enroll_course' course.id %}" class="btn btn-outline-success flex-1">选课</a>
+                    {% else %}
+                    <button class="btn btn-outline-secondary flex-1" disabled>已满</button>
+                    {% endif %}
+                </div>
+                
+                <!-- 底部图片 -->
+                {% if course.bottom_image %}
+                <div class="mt-2">
+                    <img src="{{ course.bottom_image.url }}" alt="{{ course.name }} 底部图片" class="w-100 rounded" style="height: 120px; object-fit: cover;">
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="empty-state">
+            <div class="empty-state-icon">🔍</div>
+            <p class="empty-state-text">暂无可选课程</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

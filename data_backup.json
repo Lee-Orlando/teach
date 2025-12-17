@@ -1,0 +1,234 @@
+{
+  "users": [
+    {
+      "username": "admin",
+      "email": "admin@example.com",
+      "password": "pbkdf2_sha256$1000000$5mWEAATFcXb009pPkRNVDP$Nb5eYX4CLmI6LPxfCc1vscjgEm2j3ZsCc37GHuTqfvc=",
+      "first_name": "",
+      "last_name": "",
+      "is_active": true,
+      "is_staff": true,
+      "is_superuser": true
+    },
+    {
+      "username": "teacher1",
+      "email": "",
+      "password": "pbkdf2_sha256$1000000$dIqEAcPf81Apnx0mzR2QRb$mtjtR/aVkDJ9xmjezhBccoTesTHNmtkqN5htZLuOai8=",
+      "first_name": "",
+      "last_name": "",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false
+    },
+    {
+      "username": "teacher2",
+      "email": "",
+      "password": "pbkdf2_sha256$1000000$ULNfeAdAc6QQXbw4lF7b1N$ZSAqEpbw6xHbxPwCEerla8djb7YfdoGHMoPym1q3bis=",
+      "first_name": "",
+      "last_name": "",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false
+    },
+    {
+      "username": "student1",
+      "email": "",
+      "password": "pbkdf2_sha256$1000000$hGmQP0iKIikoVdTFWC7cLk$drq8QeYyJ4DZhAn6MqDs9kRvKhpKSGuvDj0jkFOh90Q=",
+      "first_name": "",
+      "last_name": "",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false
+    },
+    {
+      "username": "student2",
+      "email": "",
+      "password": "pbkdf2_sha256$1000000$kYcdbH9feox2CTrNZnA8oL$0vHzShOB1MXJK1lpryt4R5dl6zN+fKZj+qoBC3O0orI=",
+      "first_name": "",
+      "last_name": "",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false
+    },
+    {
+      "username": "teststudent",
+      "email": "",
+      "password": "pbkdf2_sha256$1000000$NZPqp8gTlifc8HKp7otnNe$JJ3neKADPofB361WCXlTtIGS8ke0hi8jRi9XisoT1jI=",
+      "first_name": "",
+      "last_name": "",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false
+    },
+    {
+      "username": "t1",
+      "email": "",
+      "password": "pbkdf2_sha256$1000000$Wa2ZZNCWuWic2wRlIxqdln$vXCIu3LXEDsZTnlALF5JEIVSJyMpM/HyHxncrbwqTxM=",
+      "first_name": "",
+      "last_name": "",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false
+    },
+    {
+      "username": "t2",
+      "email": "",
+      "password": "pbkdf2_sha256$1000000$KCFRwV30kB35NSKawlDM1W$qGadPAYwYsuaLeFo+jeEGlyC1nK4Z+KU5g+XLg0JlPg=",
+      "first_name": "",
+      "last_name": "",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false
+    }
+  ],
+  "profiles": [
+    {
+      "username": "admin",
+      "user_type": "ADMIN"
+    },
+    {
+      "username": "teacher1",
+      "user_type": "teacher"
+    },
+    {
+      "username": "teacher2",
+      "user_type": "teacher"
+    },
+    {
+      "username": "student1",
+      "user_type": "STUDENT"
+    },
+    {
+      "username": "student2",
+      "user_type": "STUDENT"
+    },
+    {
+      "username": "teststudent",
+      "user_type": "STUDENT"
+    },
+    {
+      "username": "t1",
+      "user_type": "TEACHER"
+    },
+    {
+      "username": "t2",
+      "user_type": "TEACHER"
+    }
+  ],
+  "courses": [
+    {
+      "name": "Python程序设计",
+      "description": "本课程介绍Python编程语言的基础知识和高级特性，包括语法、数据结构、函数编程等。",
+      "teacher_username": "teacher1",
+      "credits": 3,
+      "capacity": 50,
+      "views": 0
+    },
+    {
+      "name": "Web开发基础",
+      "description": "学习HTML、CSS和JavaScript的基础知识，掌握前端开发技能。",
+      "teacher_username": "teacher1",
+      "credits": 4,
+      "capacity": 40,
+      "views": 0
+    },
+    {
+      "name": "数据库原理",
+      "description": "介绍数据库系统的基本概念、SQL语言、关系数据库设计等内容。",
+      "teacher_username": "teacher2",
+      "credits": 3,
+      "capacity": 60,
+      "views": 0
+    },
+    {
+      "name": "人工智能导论",
+      "description": "了解人工智能的基本原理、机器学习算法和应用场景。",
+      "teacher_username": "teacher2",
+      "credits": 4,
+      "capacity": 30,
+      "views": 0
+    },
+    {
+      "name": "渗透测试",
+      "description": "本课程聚焦网络安全领域的**渗透测试技术**，系统讲解渗透测试的概念、方法论、工具链（如Nmap、Metasploit、Burp Suite等）及实战流程。从**信息收集、漏洞扫描、漏洞利用**到**权限提升、痕迹清理**的完整渗透测试环节，熟悉Web应用、操作系统、网络设备等多场景下的渗透思路，具备发现并验证系统安全漏洞、评估网络安全风险的能力，为网络安全攻防、漏洞挖掘等岗位实践奠定扎实基础。",
+      "teacher_username": "teacher1",
+      "credits": 3,
+      "capacity": 50,
+      "views": 0
+    },
+    {
+      "name": "全栈工程",
+      "description": "本课程旨在培养掌握**前端、后端、数据库、服务器部署及项目全流程开发**的全栈工程师，围绕“技术整合+实战落地”的核心逻辑，系统讲解全栈开发的技术栈与工程化实践。\r\n 1. 前端:\r\n- 基础层：深入讲解HTML5语义化布局、CSS3（Flex/Grid布局、动画特效）、JavaScript原生语法（异步编程、DOM操作、ES6+新特性）。\r\n- 框架层：聚焦主流前端框架（如React或Vue），掌握组件化开发、状态管理、路由配置及前端工程化（Webpack打包、模块化开发）。\r\n- 交互与体验：涵盖AJAX异步通信、跨域解决方案、响应式设计及用户体验优化技巧。\r\n\r\n 2. 后端\r\n语言与框架：选择主流后端技术栈（如Node.js+Express/Koa、Python+Django/Flask、Java+Spring Boot等），讲解服务端逻辑编写、API接口设计、身份认证（JWT、OAuth2.0）等核心能力。\r\n-服务架构：理解RESTful设计规范，掌握服务分层（控制器、服务层、数据访问层）与微服务基础概念。\r\n\r\n3. 数据存储与管理\r\n- 关系型数据库：以MySQL为例，讲解SQL语法、索引优化、事务管理及ORM工具（如MyBatis、Django ORM）的使用。\r\n- 非关系型数据库：介绍MongoDB等文档型数据库的设计与查询，以及Redis在缓存、会话管理中的应用。\r\n### 4. 工程化与部署\r\n- 版本控制：Git的分支管理、协作流程及CI/CD基础。\r\n- 服务器与部署：掌握Linux服务器基本操作，学习Docker容器化部署、Nginx反向代理及云服务（如AWS、阿里云）的应用实践。\r\n## 二、实战项目驱动\r\n课程贯穿**从需求分析到上线运维的完整项目周期**，学员将组队完成多维度实战项目（如电商平台、社交应用、企业管理系统等），在实践中整合前端交互、后端逻辑、数据库设计与服务器部署能力，最终达到“能独立负责全流程开发，也能协同团队完成大型项目”的职业级水平。\r\n## 三、安全防护（XSS、CSRF、SQL注入防御）等工程思维训练\r\n",
+      "teacher_username": "teacher2",
+      "credits": 3,
+      "capacity": 50,
+      "views": 0
+    },
+    {
+      "name": "高难度：cisp-pte",
+      "description": "CISP-PTE是白帽高手象征之一,持有CISP-PTE者去360或深信服等网安大厂，可以免去技术面试，直接跟技术负责人谈待遇。",
+      "teacher_username": "t1",
+      "credits": 1,
+      "capacity": 5,
+      "views": 0
+    },
+    {
+      "name": "test",
+      "description": "test",
+      "teacher_username": "t2",
+      "credits": 3,
+      "capacity": 50,
+      "views": 0
+    },
+    {
+      "name": "text2",
+      "description": "t",
+      "teacher_username": "t2",
+      "credits": 3,
+      "capacity": 50,
+      "views": 0
+    }
+  ],
+  "enrollments": [
+    {
+      "student_username": "student1",
+      "course_name": "Python程序设计",
+      "enrolled_at": "2025-11-04 07:52:39.478335+00:00"
+    },
+    {
+      "student_username": "student1",
+      "course_name": "数据库原理",
+      "enrolled_at": "2025-11-04 07:52:39.484337+00:00"
+    },
+    {
+      "student_username": "student2",
+      "course_name": "Web开发基础",
+      "enrolled_at": "2025-11-04 07:52:39.495453+00:00"
+    },
+    {
+      "student_username": "student2",
+      "course_name": "人工智能导论",
+      "enrolled_at": "2025-11-04 07:52:39.502454+00:00"
+    },
+    {
+      "student_username": "teststudent",
+      "course_name": "数据库原理",
+      "enrolled_at": "2025-11-13 08:50:13.281531+00:00"
+    },
+    {
+      "student_username": "teststudent",
+      "course_name": "人工智能导论",
+      "enrolled_at": "2025-11-13 08:50:15.684887+00:00"
+    },
+    {
+      "student_username": "teststudent",
+      "course_name": "全栈工程",
+      "enrolled_at": "2025-11-13 08:50:21.262877+00:00"
+    },
+    {
+      "student_username": "teststudent",
+      "course_name": "渗透测试",
+      "enrolled_at": "2025-11-13 08:50:28.389957+00:00"
+    }
+  ]
+}

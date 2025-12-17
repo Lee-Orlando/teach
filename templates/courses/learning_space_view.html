@@ -1,0 +1,204 @@
+{% extends 'courses/base.html' %}
+
+{% block title %}{{ space.name }} - 学习空间{% endblock %}
+
+{% block content %}
+<style>
+    .space-container {
+        max-width: 900px;
+        margin: 2rem auto;
+    }
+    .space-header {
+        background-color: var(--primary-color);
+        color: white;
+        padding: 1.5rem;
+        border-radius: var(--border-radius) var(--border-radius) 0 0;
+        margin-bottom: 0;
+    }
+    .space-course-info {
+        background-color: var(--bg-light);
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #e0e0e0;
+        font-size: 0.9rem;
+    }
+    .space-content {
+        background-color: white;
+        border: 1px solid #e0e0e0;
+        border-top: none;
+        border-radius: 0 0 var(--border-radius) var(--border-radius);
+        overflow: hidden;
+    }
+    .messages-container {
+        padding: 1.5rem;
+        max-height: 600px;
+        overflow-y: auto;
+    }
+    .message-form-container {
+        padding: 1.5rem;
+        border-top: 1px solid #e0e0e0;
+        background-color: #f8f9fa;
+    }
+    .message-item {
+        margin-bottom: 1.5rem;
+        padding: 1rem;
+        background-color: #f8f9fa;
+        border-radius: var(--border-radius);
+        position: relative;
+    }
+    .message-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+    .message-user {
+        font-weight: 600;
+        color: var(--primary-color);
+    }
+    .message-time {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+    .message-content {
+        margin-top: 0.5rem;
+        line-height: 1.6;
+    }
+    .message-actions {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+    }
+    .btn-delete {
+        background: none;
+        border: none;
+        color: #dc3545;
+        cursor: pointer;
+        font-size: 0.8rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+    }
+    .btn-delete:hover {
+        background-color: #f8d7da;
+    }
+    .form-control {
+        resize: vertical;
+        min-height: 100px;
+    }
+    .no-messages {
+        text-align: center;
+        color: #6c757d;
+        padding: 2rem;
+        font-style: italic;
+    }
+    .user-type-badge {
+        font-size: 0.75rem;
+        padding: 0.1rem 0.5rem;
+        border-radius: 1rem;
+        margin-left: 0.5rem;
+    }
+    .badge-teacher {
+        background-color: #28a745;
+        color: white;
+    }
+    .badge-student {
+        background-color: #17a2b8;
+        color: white;
+    }
+    .badge-admin {
+        background-color: #dc3545;
+        color: white;
+    }
+    .message-notification {
+        margin: 1rem 1.5rem;
+    }
+    .form-text {
+        margin-top: 0.25rem;
+        font-size: 0.875em;
+        color: #6c757d;
+    }
+</style>
+
+<div class="space-container">
+    <div class="space-header">
+        <h2><i class="fas fa-graduation-cap mr-2"></i>{{ space.name }}</h2>
+    </div>
+    
+    <div class="space-course-info">
+        <p><strong>关联课程：</strong><a href="{% url 'course_detail' space.course.id %}">{{ space.course.name }}</a></p>
+    </div>
+    
+    <div class="space-content">
+        <!-- 消息提示区域 -->
+        {% if messages %}
+            <div class="message-notification">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        
+        <!-- 留言列表 -->
+        <div class="messages-container">
+            {% if messages %}
+                {% for msg in messages %}
+                    <div class="message-item">
+                        <div class="message-header">
+                            <span class="message-user">
+                                {{ msg.user.username }}
+                                {% if msg.user == space.course.teacher %}
+                                    <span class="user-type-badge badge-teacher">教师</span>
+                                {% elif msg.user.profile.user_type == 'ADMINISTRATOR' %}
+                                    <span class="user-type-badge badge-admin">管理员</span>
+                                {% else %}
+                                    <span class="user-type-badge badge-student">学生</span>
+                                {% endif %}
+                            </span>
+                            <span class="message-time">{{ msg.created_at|date:'Y-m-d H:i' }}</span>
+                        </div>
+                        <div class="message-content">{{ msg.content }}</div>
+                        
+                        <!-- 删除按钮（仅对留言作者、教师和管理员显示） -->
+                        {% if is_admin or is_teacher or request.user == msg.user %}
+                            <div class="message-actions">
+                                <form action="{% url 'delete_space_message' msg.id %}" method="post" onsubmit="return confirm('确定要删除这条留言吗？');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-delete">删除</button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="alert alert-info text-center py-4">
+                    <i class="fas fa-comment-slash mr-2"></i>暂无留言，快来发表第一条留言吧！
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- 发表留言表单 -->
+        <div class="message-form-container">
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="content" class="form-label">发表留言</label>
+                    <textarea 
+                        id="content" 
+                        name="content" 
+                        class="form-control" 
+                        placeholder="请输入您的留言内容..." 
+                        required
+                        maxlength="1000"
+                    ></textarea>
+                    <small class="form-text text-muted">最多可输入1000个字符</small>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-paper-plane mr-2"></i>发送留言
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,322 @@
+{% extends 'courses/base.html' %}
+
+{% block title %}{{ course.name }} - 课程详情{% endblock %}
+
+{% block content %}
+<style>
+    /* 课程详情页面样式 */
+    .course-detail-container {
+        margin-top: 2rem;
+    }
+    
+    /* 封面图片样式 */
+    .cover-image-container {
+        width: 100%;
+        max-height: 500px; /* 增加最大高度 */
+        overflow: hidden;
+        border-radius: var(--border-radius) var(--border-radius) 0 0;
+        margin-bottom: 0;
+    }
+    
+    .cover-image {
+        width: 100%;
+        height: auto;
+        object-fit: cover;
+        display: block;
+        min-height: 300px; /* 确保最小高度 */
+    }
+    
+    /* 教师课程标题区域样式优化 */
+    .teacher-course-header {
+        width: 100%;
+        min-height: 300px;
+        overflow: hidden;
+    }
+    
+    .course-header {
+        position: relative;
+        padding: 2rem;
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        color: white;
+        border-radius: 0 0 var(--border-radius) var(--border-radius);
+        margin-bottom: 2rem;
+        box-shadow: var(--shadow);
+    }
+    
+    /* 底部图片样式 */
+    .bottom-image-container {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        padding: 1.5rem 2rem;
+        background-color: var(--bg-light);
+        margin-top: 2rem;
+    }
+    
+    .bottom-image {
+        max-width: 100%;
+        max-height: 300px; /* 增加最大高度 */
+        object-fit: contain;
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow); /* 添加阴影效果 */
+    }
+    
+    .course-title {
+        font-size: 2.25rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+    }
+    
+    .course-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    
+    .meta-badge {
+        display: inline-flex;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.2);
+        padding: 0.5rem 1rem;
+        border-radius: 2rem;
+        font-weight: 500;
+        transition: var(--transition);
+    }
+    
+    .meta-badge i {
+        margin-right: 0.5rem;
+    }
+    
+    .course-info-card {
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+    
+    .course-description {
+        padding: 2rem;
+        line-height: 1.7;
+        font-size: 1.05rem;
+        color: var(--text-color);
+    }
+    
+    .course-created-info {
+        padding: 0 2rem 1.5rem;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+    
+    .course-actions {
+        padding: 0 2rem 2rem;
+        display: flex;
+        gap: 1rem;
+    }
+    
+    .course-actions .btn {
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+        border-radius: var(--border-radius);
+        transition: var(--transition);
+    }
+    
+    /* 学生列表样式 */
+    .students-card {
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+        border: none;
+        overflow: hidden;
+        height: 100%;
+    }
+    
+    .students-card-header {
+        background-color: var(--secondary-color);
+        color: white;
+        padding: 1.25rem;
+        font-weight: 600;
+    }
+    
+    .students-list {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    
+    .student-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #eee;
+        transition: var(--transition);
+    }
+    
+    .student-item:hover {
+        background-color: rgba(67, 97, 238, 0.05);
+        transform: translateX(2px);
+    }
+    
+    .student-item:last-child {
+        border-bottom: none;
+    }
+    
+    .student-name {
+        font-weight: 500;
+    }
+    
+    .enrollment-date {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+    
+    .empty-students {
+        padding: 2rem;
+        text-align: center;
+        color: var(--text-muted);
+    }
+    
+    /* 响应式调整 */
+    @media (max-width: 767.98px) {
+        .course-title {
+            font-size: 1.75rem;
+        }
+        
+        .course-meta {
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .course-actions {
+            flex-direction: column;
+        }
+    }
+</style>
+
+<div class="course-detail-container">
+    <!-- 课程封面图片 -->
+    {% if course.cover_image %}
+    <div class="cover-image-container">
+        <img src="{{ course.cover_image.url }}" alt="{{ course.name }} 封面" class="cover-image">
+    </div>
+    {% endif %}
+    
+    <!-- 课程标题和基本信息 -->
+    <div class="course-header">
+        <h1 class="course-title">{{ course.name }}</h1>
+        <div class="course-meta">
+            <span class="meta-badge">
+                <i class="fas fa-user-tie"></i>
+                授课教师：{{ course.teacher.username }}
+            </span>
+            <span class="meta-badge">
+                <i class="fas fa-graduation-cap"></i>
+                学分：{{ course.credits }}
+            </span>
+            <span class="meta-badge">
+                <i class="fas fa-users"></i>
+                已选/容量：{{ enrolled_count }}/{{ course.capacity }}
+            </span>
+        </div>
+    </div>
+    
+    <div class="row gap-4">
+        <!-- 课程详情区域 -->
+        <div class="col-md-8">
+            <div class="course-info-card card">
+                <div class="course-description">
+                    {{ course.description }}
+                </div>
+                
+                <!-- 底部图片 -->
+                {% if course.bottom_image %}
+                <div class="bottom-image-container">
+                    <img src="{{ course.bottom_image.url }}" alt="{{ course.name }} 底部图片" class="bottom-image">
+                </div>
+                {% endif %}
+                
+                <div class="course-created-info">
+                    <i class="fas fa-calendar-alt"></i> 创建时间：{{ course.created_at|date:'Y-m-d H:i' }}
+                </div>
+                
+                <div class="course-actions d-flex flex-wrap gap-2">
+            <!-- 调试信息 -->
+            {% if user.is_authenticated %}
+                <div class="text-muted mb-2">用户类型: {{ user.profile.user_type }}</div>
+            {% else %}
+                <div class="text-muted mb-2">未登录用户</div>
+            {% endif %}
+            
+            <!-- 如果学习空间不存在，显示开课按钮 -->
+            {% if not course.learning_space %}
+                <a href="{% url 'create_learning_space' course.id %}" class="btn btn-success">
+                    <i class="fas fa-lock"></i> 开课
+                </a>
+            {% else %}
+                <!-- 如果学习空间已存在，显示进入学习空间按钮 -->
+                <a href="{% url 'learning_space_view' course.learning_space.id %}" class="btn btn-primary">
+                    <i class="fas fa-unlock"></i> 进入学习空间
+                </a>
+            {% endif %}
+            
+            <!-- 其他操作按钮 -->
+                    {% if user.is_authenticated %}
+                        {% if user.profile.user_type == 'student' or user.profile.user_type == 'STUDENT' %}
+                            {% if not is_enrolled and not is_full %}
+                                <a href="{% url 'enroll_course' course.id %}" class="btn btn-success">选课</a>
+                            {% elif is_enrolled %}
+                                <a href="{% url 'drop_course' course.id %}" class="btn btn-danger">退课</a>
+                            {% else %}
+                                <button class="btn btn-secondary" disabled>课程已满</button>
+                            {% endif %}
+                        {% elif user == course.teacher %}
+                            <!-- 只有课程创建者可以编辑和删除 -->
+                            <a href="{% url 'edit_course' course.id %}" class="btn btn-primary">编辑课程</a>
+                            <a href="{% url 'delete_course' course.id %}" class="btn btn-danger">删除课程</a>
+                        {% endif %}
+                    {% else %}
+                        <!-- 未登录用户提示 -->
+                        <a href="{% url 'login' %}" class="btn btn-primary">请先登录</a>
+                    {% endif %}
+                    
+                    <!-- 返回用户中心按钮 -->
+                    {% if user.is_authenticated %}
+                        <div class="ms-auto">
+                            {% if user.profile.user_type == 'student' %}
+                                <a href="{% url 'student_dashboard' %}" class="btn btn-secondary">返回学生中心</a>
+                            {% elif user.profile.user_type == 'teacher' %}
+                                <a href="{% url 'teacher_dashboard' %}" class="btn btn-secondary">返回教师中心</a>
+                            {% elif user.profile.user_type == 'administrator' %}
+                                <a href="{% url 'admin_dashboard' %}" class="btn btn-success">返回管理员中心</a>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- 教师查看学生列表 -->
+        {% if user.profile.user_type == 'teacher' and user == course.teacher %}
+        <div class="col-md-4">
+            <div class="students-card card">
+                <div class="students-card-header">
+                    选课学生列表
+                </div>
+                <div class="students-list">
+                    {% for enrollment in course.enrollments.all %}
+                    <div class="student-item">
+                        <span class="student-name">{{ enrollment.student.username }}</span>
+                        <span class="enrollment-date">{{ enrollment.enrolled_at|date:'Y-m-d' }}</span>
+                    </div>
+                    {% empty %}
+                    <div class="empty-students">
+                        暂无学生选课
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

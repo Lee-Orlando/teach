@@ -1,0 +1,204 @@
+{% extends 'courses/base.html' %}
+
+{% block title %}管理学习空间 - {{ space.name }}{% endblock %}
+
+{% block content %}
+<style>
+    .manage-space-container {
+        max-width: 800px;
+        margin: 2rem auto;
+    }
+    .space-info-card {
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+        border: none;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+    .space-info-header {
+        background-color: var(--secondary-color);
+        color: white;
+        padding: 1.5rem;
+        font-size: 1.25rem;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 2rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+    .status-active {
+        background-color: rgba(255, 255, 255, 0.2);
+    }
+    .space-info-body {
+        padding: 2rem;
+    }
+    .space-meta {
+        background-color: var(--bg-light);
+        padding: 1rem;
+        border-radius: var(--border-radius);
+        margin-bottom: 2rem;
+    }
+    .meta-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 0.75rem;
+    }
+    .meta-item:last-child {
+        margin-bottom: 0;
+    }
+    .meta-icon {
+        margin-right: 0.75rem;
+        color: var(--secondary-color);
+    }
+    .space-form {
+        border-radius: var(--border-radius);
+        background-color: white;
+        padding: 1.5rem;
+        box-shadow: var(--shadow);
+    }
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    .form-label {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: var(--text-color);
+    }
+    .btn-primary {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+    }
+    .btn-primary:hover {
+        background-color: var(--primary-hover);
+        border-color: var(--primary-hover);
+    }
+    .btn-secondary {
+        padding: 0.75rem 1.5rem;
+    }
+    .space-actions {
+        margin-top: 2rem;
+    }
+    .action-card {
+        background-color: var(--bg-light);
+        padding: 1.5rem;
+        border-radius: var(--border-radius);
+        margin-bottom: 1rem;
+        border-left: 4px solid var(--primary-color);
+    }
+    .action-title {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+    }
+    .action-icon {
+        margin-right: 0.5rem;
+        color: var(--primary-color);
+    }
+    .btn-success {
+        margin-top: 1rem;
+    }
+</style>
+
+<div class="manage-space-container">
+    <div class="space-info-card card">
+        <div class="space-info-header">
+            <div>
+                <i class="fas fa-graduation-cap mr-2"></i> 学习空间管理
+            </div>
+            <span class="status-badge status-active">
+                {% if space.is_active %}已激活{% else %}未激活{% endif %}
+            </span>
+        </div>
+        
+        <div class="space-info-body">
+            <h2 class="mb-4">{{ space.name }}</h2>
+            
+            <div class="space-meta">
+                <div class="meta-item">
+                    <i class="fas fa-book-open meta-icon"></i>
+                    <span><strong>关联课程：</strong>{{ space.course.name }}</span>
+                </div>
+                <div class="meta-item">
+                    <i class="fas fa-user-tie meta-icon"></i>
+                    <span><strong>授课教师：</strong>{{ space.course.teacher.username }}</span>
+                </div>
+                <div class="meta-item">
+                    <i class="fas fa-calendar-plus meta-icon"></i>
+                    <span><strong>创建时间：</strong>{{ space.created_at|date:'Y-m-d H:i' }}</span>
+                </div>
+                <div class="meta-item">
+                    <i class="fas fa-calendar-check meta-icon"></i>
+                    <span><strong>最后更新：</strong>{{ space.updated_at|date:'Y-m-d H:i' }}</span>
+                </div>
+            </div>
+            
+            <!-- 更新学习空间信息的表单 -->
+            <div class="space-form">
+                <h3 class="mb-3">更新学习空间信息</h3>
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="form-group">
+                        <label for="name" class="form-label">学习空间名称</label>
+                        <input 
+                            type="text" 
+                            id="name" 
+                            name="name" 
+                            class="form-control" 
+                            value="{{ space.name }}" 
+                            required
+                        >
+                    </div>
+                    
+                    <div class="form-group">
+                        <div class="form-check">
+                            <input 
+                                type="checkbox" 
+                                id="is_active" 
+                                name="is_active" 
+                                class="form-check-input" 
+                                {% if space.is_active %}checked{% endif %}
+                            >
+                            <label for="is_active" class="form-check-label">激活学习空间</label>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">保存更改</button>
+                </form>
+            </div>
+            
+            <!-- 学习空间操作区域 -->
+            <div class="space-actions">
+                <h3 class="mb-3">学习空间功能</h3>
+                
+                <div class="action-card">
+                    <div class="action-title">
+                        <i class="fas fa-comments action-icon"></i>
+                        进入学习空间留言板
+                    </div>
+                    <p>访问学习空间的共享留言板，与学生进行互动交流。</p>
+                    <a href="{% url 'learning_space_view' space.id %}" class="btn btn-primary">进入留言板</a>
+                </div>
+                
+                <div class="action-card">
+                    <div class="action-title">
+                        <i class="fas fa-cog action-icon"></i>
+                        学习空间管理
+                    </div>
+                    <p>您现在可以在此管理课程内容，与学生进行互动。</p>
+                    <a href="{% url 'teacher_dashboard' %}" class="btn btn-success">返回我的课程</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

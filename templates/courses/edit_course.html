@@ -1,0 +1,229 @@
+{% extends 'courses/base.html' %}
+
+{% block title %}编辑课程 - 在线选课系统{% endblock %}
+
+{% block content %}
+<style>
+    /* 课程表单页面样式 */
+    .form-container {
+        max-width: 800px;
+        margin: 2rem auto;
+    }
+    
+    .form-card {
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+        border: none;
+        overflow: hidden;
+    }
+    
+    .form-header {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        color: white;
+        padding: 1.5rem;
+        text-align: center;
+    }
+    
+    .form-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 0;
+    }
+    
+    .form-body {
+        padding: 2rem;
+    }
+    
+    /* 表单组样式 */
+    .form-group {
+        margin-bottom: 1.5rem;
+        position: relative;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: var(--secondary-color);
+    }
+    
+    .form-control {
+        border-radius: var(--border-radius);
+        border: 2px solid var(--border-color);
+        padding: 0.75rem 1rem;
+        font-size: 1rem;
+        transition: var(--transition);
+        width: 100%;
+        background-color: white;
+    }
+    
+    .form-control:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        outline: none;
+    }
+    
+    .form-control::placeholder {
+        color: var(--text-muted);
+    }
+    
+    .form-text {
+        font-size: 0.875rem;
+        color: var(--text-muted);
+        margin-top: 0.25rem;
+    }
+    
+    /* 文本域样式 */
+    textarea.form-control {
+        min-height: 120px;
+        resize: vertical;
+    }
+    
+    /* 按钮样式 */
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 2rem;
+    }
+    
+    .form-actions .btn {
+        padding: 0.75rem 1.5rem;
+        font-size: 1rem;
+        font-weight: 600;
+        border-radius: var(--border-radius);
+        transition: var(--transition);
+        min-width: 120px;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        border: none;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-hover);
+    }
+    
+    .btn-secondary {
+        background-color: #6c757d;
+        border: none;
+    }
+    
+    .btn-secondary:hover {
+        background-color: #5a6268;
+        transform: translateY(-2px);
+        box-shadow: var(--shadow);
+    }
+    
+    /* 表单提示样式 */
+    .form-tip {
+        background-color: var(--bg-light);
+        border-left: 4px solid var(--primary-color);
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+        border-radius: 0 var(--border-radius) var(--border-radius) 0;
+    }
+    
+    .form-tip p {
+        margin-bottom: 0;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+    
+    /* 响应式调整 */
+    @media (max-width: 767.98px) {
+        .form-container {
+            margin: 1rem;
+        }
+        
+        .form-body {
+            padding: 1.5rem;
+        }
+        
+        .form-actions {
+            flex-direction: column;
+        }
+        
+        .form-actions .btn {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="form-container">
+    <div class="form-card card">
+        <div class="form-header">
+            <h3 class="form-title">编辑课程 - {{ course.name }}</h3>
+        </div>
+        <div class="form-body">
+            <div class="form-tip">
+                <p><i class="fas fa-info-circle"></i> 请修改以下信息更新课程。带 <span class="text-danger">*</span> 的字段为必填项。</p>
+            </div>
+            
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="cover_image">课程封面图片（上方大图片） <span class="text-danger">*</span></label>
+                    <input type="file" class="form-control" id="cover_image" name="cover_image" accept="image/*">
+                    {% if course.cover_image %}
+                    <div class="mt-2">
+                        <img src="{{ course.cover_image.url }}" alt="当前封面" style="max-width: 200px; height: auto; border-radius: var(--border-radius);">
+                        <p class="form-text mt-1">当前图片，若要更换请选择新图片</p>
+                    </div>
+                    {% else %}
+                    <div class="form-text">请上传课程封面图片</div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label for="name">课程名称 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="name" name="name" value="{{ course.name }}" required placeholder="请输入课程名称">
+                </div>
+                
+                <div class="form-group">
+                    <label for="description">课程描述 <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="description" name="description" rows="5" required placeholder="请详细描述课程内容、教学目标等">{{ course.description }}</textarea>
+                    <div class="form-text">请提供清晰、全面的课程描述，帮助学生了解课程内容。</div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="credits">学分 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="credits" name="credits" min="1" max="10" value="{{ course.credits }}" required>
+                            <div class="form-text">课程学分范围：1-10分</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="capacity">容量 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="capacity" name="capacity" min="1" value="{{ course.capacity }}" required>
+                            <div class="form-text">课程可容纳的学生人数</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="bottom_image">课程底部图片（下方小图片）</label>
+                    <input type="file" class="form-control" id="bottom_image" name="bottom_image" accept="image/*">
+                    {% if course.bottom_image %}
+                    <div class="mt-2">
+                        <img src="{{ course.bottom_image.url }}" alt="当前底部图片" style="max-width: 200px; height: auto; border-radius: var(--border-radius);">
+                        <p class="form-text mt-1">当前图片，若要更换请选择新图片</p>
+                    </div>
+                    {% else %}
+                    <div class="form-text">可选，不上传则不显示底部图片</div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">更新课程</button>
+                    <a href="{% url 'teacher_dashboard' %}" class="btn btn-secondary">取消</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

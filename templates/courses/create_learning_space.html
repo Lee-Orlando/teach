@@ -1,0 +1,97 @@
+{% extends 'courses/base.html' %}
+
+{% block title %}创建学习空间 - {{ course.name }}{% endblock %}
+
+{% block content %}
+<style>
+    .create-space-container {
+        max-width: 600px;
+        margin: 2rem auto;
+    }
+    .space-form-card {
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+        border: none;
+        overflow: hidden;
+    }
+    .space-form-header {
+        background-color: var(--primary-color);
+        color: white;
+        padding: 1.5rem;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+    .space-form-body {
+        padding: 2rem;
+    }
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    .form-label {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: var(--text-color);
+    }
+    .btn-primary {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+    }
+    .btn-primary:hover {
+        background-color: var(--primary-hover);
+        border-color: var(--primary-hover);
+    }
+    .btn-secondary {
+        padding: 0.75rem 1.5rem;
+    }
+</style>
+
+<div class="create-space-container">
+    <div class="space-form-card card">
+        <div class="space-form-header">
+            <i class="fas fa-graduation-cap mr-2"></i> 为课程创建学习空间
+        </div>
+        <div class="space-form-body">
+            <h2 class="mb-4">课程：{{ course.name }}</h2>
+            <p class="text-muted mb-4">请为您的课程创建一个学习空间，创建后您可以管理课程内容和与学生互动。</p>
+            
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="name" class="form-label">学习空间名称</label>
+                    <input 
+                        type="text" 
+                        id="name" 
+                        name="name" 
+                        class="form-control" 
+                        value="{{ course.name }} 学习空间" 
+                        placeholder="请输入学习空间名称"
+                        required
+                    >
+                </div>
+                
+                <div class="form-group">
+                    <div class="form-check">
+                        <input 
+                            type="checkbox" 
+                            id="is_active" 
+                            name="is_active" 
+                            class="form-check-input" 
+                            checked
+                        >
+                        <label for="is_active" class="form-check-label">激活学习空间</label>
+                    </div>
+                </div>
+                
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">创建学习空间</button>
+                    <a href="{% url 'course_detail' course.id %}" class="btn btn-secondary">取消</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
