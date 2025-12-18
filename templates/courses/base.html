@@ -288,10 +288,10 @@
                             <li class="nav-item">
                                 <a class="nav-link" href="{% url 'teacher_dashboard' %}">教师中心</a>
                             </li>
-                        {% elif user.profile.user_type == 'administrator' %}
-                            <li class="nav-item"><a class="nav-link" href="http://localhost:8000/administrator/dashboard/">管理员中心</a></li>
+                        {% elif user.profile.user_type == 'ADMIN' %}
+                            <li class="nav-item"><a class="nav-link" href="{% url 'admin_dashboard' %}">管理员中心</a></li>
                         {% endif %}
-                        {% if user.profile.user_type == 'teacher' or user.profile.user_type == 'administrator' %}
+                        {% if user.profile.user_type == 'TEACHER' or user.profile.user_type == 'ADMIN' %}
                             <li class="nav-item">
                                 <a class="nav-link" href="{% url 'create_course' %}">创建课程</a>
                             </li>
@@ -301,7 +301,7 @@
                 <ul class="navbar-nav">
                     {% if user.is_authenticated %}
                         <li class="nav-item">
-                            <a class="nav-link btn btn-outline-light" href="{% if user.profile.user_type == 'STUDENT' %}{% url 'student_dashboard' %}{% elif user.profile.user_type == 'TEACHER' %}{% url 'teacher_dashboard' %}{% elif user.profile.user_type == 'ADMIN' %}http://localhost:8000/administrator/dashboard/{% endif %}" title="进入个人中心">
+                            <a class="nav-link btn btn-outline-light" href="{% if user.profile.user_type == 'STUDENT' %}{% url 'student_dashboard' %}{% elif user.profile.user_type == 'TEACHER' %}{% url 'teacher_dashboard' %}{% elif user.profile.user_type == 'ADMIN' %}{% url 'admin_dashboard' %}{% endif %}" title="进入个人中心">
                                 欢迎，{{ user.username }}
                             </a>
                         </li>

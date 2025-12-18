@@ -139,13 +139,19 @@
 
 <div class="teacher-dashboard-header">
     <h1 class="dashboard-title">教师中心 - {{ user.username }}</h1>
-    <a href="{% url 'create_course' %}" class="create-course-btn btn btn-primary">创建新课程</a>
+    <div class="dashboard-actions">
+        <a href="{% url 'teacher_schedule' %}" class="btn btn-info me-2">我的课表</a>
+        <a href="{% url 'create_course' %}" class="create-course-btn btn btn-primary">创建新课程</a>
+    </div>
 </div>
 
-<h2 class="mb-4" style="font-weight: 600; color: var(--secondary-color);">我的课程</h2>
-
+<!-- 待审核课程 -->
+{% if pending_courses %}
+<h3 class="mt-5 mb-4" style="font-weight: 600; color: var(--secondary-color);">
+    <span class="badge badge-warning">待审核</span> 课程
+</h3>
 <div class="row gap-4">
-    {% for course in courses %}
+    {% for course in pending_courses %}
     <div class="col-md-4">
         <div class="teacher-course-card card">
             {% if course.cover_image %}
@@ -157,6 +163,7 @@
             {% endif %}
             <div class="teacher-course-header">
                 <h5 class="teacher-course-title">{{ course.name }}</h5>
+                <span class="badge badge-warning">待审核</span>
             </div>
             <div class="teacher-course-body">
                 <div class="course-meta">
@@ -182,24 +189,133 @@
                         <button type="submit" class="action-btn btn btn-outline-danger" onclick="return confirm('确定要删除课程「{{ course.name }}」吗？此操作不可恢复。')">删除</button>
                     </form>
                 </div>
-                
-                <!-- 底部图片 -->
-                {% if course.bottom_image %}
-                <div class="mt-2">
-                    <img src="{{ course.bottom_image.url }}" alt="{{ course.name }} 底部图片" class="w-100 rounded" style="height: 120px; object-fit: cover;">
-                </div>
-                {% endif %}
             </div>
-        </div>
-    </div>
-    {% empty %}
-    <div class="col-12">
-        <div class="empty-courses">
-            <div class="empty-courses-icon">🎓</div>
-            <p class="empty-courses-text">您还没有创建任何课程</p>
-            <a href="{% url 'create_course' %}" class="btn btn-primary">创建课程</a>
         </div>
     </div>
     {% endfor %}
 </div>
+{% endif %}
+
+<!-- 已通过审核课程 -->
+{% if approved_courses %}
+<h3 class="mt-5 mb-4" style="font-weight: 600; color: var(--secondary-color);">
+    <span class="badge badge-success">已通过</span> 课程
+</h3>
+<div class="row gap-4">
+    {% for course in approved_courses %}
+    <div class="col-md-4">
+        <div class="teacher-course-card card">
+            {% if course.cover_image %}
+            <img src="{{ course.cover_image.url }}" class="w-100" alt="{{ course.name }}" style="height: 160px; object-fit: cover;">
+            {% else %}
+            <div class="w-100 bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 160px;">
+                <span class="text-lg">暂无封面图片</span>
+            </div>
+            {% endif %}
+            <div class="teacher-course-header">
+                <h5 class="teacher-course-title">{{ course.name }}</h5>
+                <span class="badge badge-success">已通过</span>
+                {% if course.is_published %}
+                <span class="badge badge-primary">已上架</span>
+                {% else %}
+                <span class="badge badge-secondary">未上架</span>
+                {% endif %}
+            </div>
+            <div class="teacher-course-body">
+                <div class="course-meta">
+                    <div class="meta-item">
+                        <i class="fas fa-graduation-cap"></i>
+                        <span>{{ course.credits }} 学分</span>
+                    </div>
+                    <div class="meta-item">
+                        <i class="fas fa-users"></i>
+                        <span>{{ course.enrolled_count }}/{{ course.capacity }}</span>
+                    </div>
+                </div>
+                
+                {% if course.description %}
+                <p class="card-text mb-3">{{ course.description|truncatechars:100 }}</p>
+                {% endif %}
+                
+                <div class="course-actions">
+                    <a href="{% url 'course_detail' course.id %}" class="action-btn btn btn-outline-primary">查看详情</a>
+                    <a href="{% url 'edit_course' course.id %}" class="action-btn btn btn-outline-secondary">编辑</a>
+                    {% if course.is_published %}
+                    <a href="{% url 'unpublish_course' course.id %}" class="action-btn btn btn-outline-warning">下架</a>
+                    {% else %}
+                    <a href="{% url 'publish_course' course.id %}" class="action-btn btn btn-outline-success">上架</a>
+                    {% endif %}
+                    <form action="{% url 'delete_course' course.id %}" method="post" style="display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="action-btn btn btn-outline-danger" onclick="return confirm('确定要删除课程「{{ course.name }}」吗？此操作不可恢复。')">删除</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- 已拒绝课程 -->
+{% if rejected_courses %}
+<h3 class="mt-5 mb-4" style="font-weight: 600; color: var(--secondary-color);">
+    <span class="badge badge-danger">已拒绝</span> 课程
+</h3>
+<div class="row gap-4">
+    {% for course in rejected_courses %}
+    <div class="col-md-4">
+        <div class="teacher-course-card card">
+            {% if course.cover_image %}
+            <img src="{{ course.cover_image.url }}" class="w-100" alt="{{ course.name }}" style="height: 160px; object-fit: cover;">
+            {% else %}
+            <div class="w-100 bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 160px;">
+                <span class="text-lg">暂无封面图片</span>
+            </div>
+            {% endif %}
+            <div class="teacher-course-header">
+                <h5 class="teacher-course-title">{{ course.name }}</h5>
+                <span class="badge badge-danger">已拒绝</span>
+            </div>
+            <div class="teacher-course-body">
+                <div class="course-meta">
+                    <div class="meta-item">
+                        <i class="fas fa-graduation-cap"></i>
+                        <span>{{ course.credits }} 学分</span>
+                    </div>
+                    <div class="meta-item">
+                        <i class="fas fa-users"></i>
+                        <span>{{ course.enrolled_count }}/{{ course.capacity }}</span>
+                    </div>
+                </div>
+                
+                {% if course.description %}
+                <p class="card-text mb-3">{{ course.description|truncatechars:100 }}</p>
+                {% endif %}
+                
+                <div class="course-actions">
+                    <a href="{% url 'course_detail' course.id %}" class="action-btn btn btn-outline-primary">查看详情</a>
+                    <a href="{% url 'edit_course' course.id %}" class="action-btn btn btn-outline-secondary">编辑</a>
+                    <form action="{% url 'delete_course' course.id %}" method="post" style="display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="action-btn btn btn-outline-danger" onclick="return confirm('确定要删除课程「{{ course.name }}」吗？此操作不可恢复。')">删除</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- 全部课程为空时的提示 -->
+{% if not courses %}
+<div class="col-12 mt-5">
+    <div class="empty-courses">
+        <div class="empty-courses-icon">🎓</div>
+        <p class="empty-courses-text">您还没有创建任何课程</p>
+        <a href="{% url 'create_course' %}" class="btn btn-primary">创建课程</a>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

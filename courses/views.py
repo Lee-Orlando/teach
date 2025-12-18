@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import HttpResponse
 from django.contrib.auth.models import User
-from .models import UserProfile, UserType, Course, Enrollment, LearningSpace, SpaceMessage
+from .models import UserProfile, UserType, Course, Enrollment, LearningSpace, SpaceMessage, TimeSlot, Weekday, ScheduleStatus, ScheduleColor, TeacherSchedule, CourseStatus
 from django.db import IntegrityError
 from django.db.models import Count
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
@@ -86,7 +86,7 @@ def logout_view(request):
 # 首页视图 - 只展示点击量前十的课程
 def home_view(request):
     # 获取点击量前十的课程
-    top_viewed_courses = Course.objects.order_by('-views')[:10]
+    top_viewed_courses = Course.objects.filter(is_published=True).order_by('-views')[:10]
     
     return render(request, 'courses/home.html', {
         'top_viewed_courses': top_viewed_courses
@@ -100,19 +100,19 @@ def courses_list(request):
     # 根据排序参数确定排序方式
     if sort_by == 'popularity':
         # 按选课人数降序排序
-        courses = Course.objects.annotate(enrolled_count=Count('enrollments')).order_by('-enrolled_count')
+        courses = Course.objects.annotate(annotated_enrolled_count=Count('enrollments')).filter(is_published=True).order_by('-annotated_enrolled_count')
     elif sort_by == 'views':
         # 按点击量降序排序
-        courses = Course.objects.order_by('-views')
+        courses = Course.objects.filter(is_published=True).order_by('-views')
     elif sort_by == 'newest':
         # 按创建时间降序排序（最新的在前）
-        courses = Course.objects.order_by('-created_at')
+        courses = Course.objects.filter(is_published=True).order_by('-created_at')
     elif sort_by == 'name':
         # 按课程名称字母排序
-        courses = Course.objects.order_by('name')
+        courses = Course.objects.filter(is_published=True).order_by('name')
     else:
         # 默认按创建时间降序排序
-        courses = Course.objects.order_by('-created_at')
+        courses = Course.objects.filter(is_published=True).order_by('-created_at')
     
     # 添加分页功能，每页显示10条
     paginator = Paginator(courses, 10)
@@ -156,9 +156,23 @@ def student_dashboard(request):
 def teacher_dashboard(request):
     if request.user.profile.user_type != UserType.TEACHER:
         return redirect('home')
-    # 获取教师教授的课程
-    courses = request.user.courses_taught.all()
-    return render(request, 'courses/teacher_dashboard.html', {'courses': courses})
+    # 获取教师教授的课程，按状态分类
+    all_courses = request.user.courses_taught.all()
+    # 分类课程
+    pending_courses = all_courses.filter(status=CourseStatus.PENDING)
+    approved_courses = all_courses.filter(status=CourseStatus.APPROVED)
+    rejected_courses = all_courses.filter(status=CourseStatus.REJECTED)
+    published_courses = all_courses.filter(status=CourseStatus.APPROVED, is_published=True)
+    unpublished_courses = all_courses.filter(status=CourseStatus.APPROVED, is_published=False)
+    
+    return render(request, 'courses/teacher_dashboard.html', {
+        'courses': all_courses,
+        'pending_courses': pending_courses,
+        'approved_courses': approved_courses,
+        'rejected_courses': rejected_courses,
+        'published_courses': published_courses,
+        'unpublished_courses': unpublished_courses
+    })
 
 # 管理员仪表板视图
 @login_required
@@ -256,6 +270,75 @@ def reset_course_views(request, course_id):
     
     return redirect('admin_manage_views')
 
+# 管理员课程审核视图
+@login_required
+def admin_course_approval(request):
+    # 检查用户是否为管理员
+    if request.user.profile.user_type != UserType.ADMINISTRATOR:
+        messages.error(request, '您没有权限访问此页面')
+        return redirect('home')
+    
+    # 获取所有待审核的课程
+    pending_courses = Course.objects.filter(status=CourseStatus.PENDING).order_by('-created_at')
+    
+    # 获取搜索参数
+    search_query = request.GET.get('search', '').strip()
+    
+    if search_query:
+        pending_courses = pending_courses.filter(name__icontains=search_query)
+    
+    # 分页
+    paginator = Paginator(pending_courses, 10)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+    
+    context = {
+        'courses': page_obj,
+        'page_obj': page_obj,
+        'search_query': search_query
+    }
+    
+    return render(request, 'courses/admin_course_approval.html', context)
+
+# 处理课程审核操作
+@login_required
+def approve_course(request, course_id):
+    # 检查用户是否为管理员
+    if request.user.profile.user_type != UserType.ADMINISTRATOR:
+        messages.error(request, '您没有权限执行此操作')
+        return redirect('home')
+    
+    try:
+        course = Course.objects.get(id=course_id)
+        course.status = CourseStatus.APPROVED
+        course.save()
+        messages.success(request, f'已通过课程「{course.name}」的审核')
+    except Course.DoesNotExist:
+        messages.error(request, '课程不存在')
+    except Exception as e:
+        messages.error(request, f'审核失败: {str(e)}')
+    
+    return redirect('admin_course_approval')
+
+@login_required
+def reject_course(request, course_id):
+    # 检查用户是否为管理员
+    if request.user.profile.user_type != UserType.ADMINISTRATOR:
+        messages.error(request, '您没有权限执行此操作')
+        return redirect('home')
+    
+    try:
+        course = Course.objects.get(id=course_id)
+        course.status = CourseStatus.REJECTED
+        course.save()
+        messages.success(request, f'已拒绝课程「{course.name}」的审核')
+    except Course.DoesNotExist:
+        messages.error(request, '课程不存在')
+    except Exception as e:
+        messages.error(request, f'拒绝失败: {str(e)}')
+    
+    return redirect('admin_course_approval')
+
 # 学生选课视图
 @login_required
 def enroll_course(request, course_id):
@@ -292,9 +375,10 @@ def create_course(request):
         description = request.POST.get('description')
         credits = int(request.POST.get('credits', 3))
         capacity = int(request.POST.get('capacity', 50))
-        # 获取图片文件
+        # 获取图片和视频文件
         cover_image = request.FILES.get('cover_image')
         bottom_image = request.FILES.get('bottom_image')
+        course_video = request.FILES.get('course_video')
         
         course = Course.objects.create(
             name=name,
@@ -303,7 +387,8 @@ def create_course(request):
             credits=credits,
             capacity=capacity,
             cover_image=cover_image,
-            bottom_image=bottom_image
+            bottom_image=bottom_image,
+            course_video=course_video
         )
         messages.success(request, f'成功创建课程：{course.name}')
         # 根据用户类型重定向到正确的仪表板
@@ -316,34 +401,136 @@ def create_course(request):
 # 教师编辑课程视图
 @login_required
 def edit_course(request, course_id):
-    if request.user.profile.user_type != UserType.TEACHER:
+    # 允许教师和管理员访问
+    if request.user.profile.user_type not in [UserType.TEACHER, UserType.ADMINISTRATOR]:
         return redirect('home')
-    course = get_object_or_404(Course, id=course_id, teacher=request.user)
+    
+    # 教师只能编辑自己的课程，管理员可以编辑所有课程
+    if request.user.profile.user_type == UserType.TEACHER:
+        course = get_object_or_404(Course, id=course_id, teacher=request.user)
+    else:
+        course = get_object_or_404(Course, id=course_id)
     if request.method == 'POST':
         course.name = request.POST.get('name')
         course.description = request.POST.get('description')
         course.credits = int(request.POST.get('credits', 3))
         course.capacity = int(request.POST.get('capacity', 50))
-        # 处理图片更新
+        # 处理图片和视频更新
         if 'cover_image' in request.FILES:
             course.cover_image = request.FILES['cover_image']
         if 'bottom_image' in request.FILES:
             course.bottom_image = request.FILES['bottom_image']
+        if 'course_video' in request.FILES:
+            course.course_video = request.FILES['course_video']
         course.save()
         messages.success(request, f'成功更新课程：{course.name}')
         return redirect('teacher_dashboard')
-    return render(request, 'courses/edit_course.html', {'course': course})
+    
+    # 添加课表相关数据到上下文
+    time_slots = TimeSlot.objects.all()
+    weekdays = Weekday.choices
+    teacher_schedule = TeacherSchedule.objects.filter(teacher=request.user)
+    schedule_list = list(teacher_schedule)
+    
+    return render(request, 'courses/edit_course.html', {
+        'course': course,
+        'time_slots': time_slots,
+        'weekdays': weekdays,
+        'schedule_list': schedule_list,
+        'status_choices': ScheduleStatus.choices,
+        'color_choices': ScheduleColor.choices,
+        'user': request.user
+    })
 
 # 教师删除课程视图
 @login_required
 def delete_course(request, course_id):
-    if request.user.profile.user_type != UserType.TEACHER:
+    # 允许教师和管理员访问
+    if request.user.profile.user_type not in [UserType.TEACHER, UserType.ADMINISTRATOR]:
         return redirect('home')
-    course = get_object_or_404(Course, id=course_id, teacher=request.user)
+    
+    # 教师只能删除自己的课程，管理员可以删除所有课程
+    if request.user.profile.user_type == UserType.TEACHER:
+        course = get_object_or_404(Course, id=course_id, teacher=request.user)
+    else:
+        course = get_object_or_404(Course, id=course_id)
     if request.method == 'POST':
         course_name = course.name
         course.delete()
         messages.success(request, f'成功删除课程：{course_name}')
+    return redirect('teacher_dashboard')
+
+# 教师课程上架视图
+@login_required
+def teacher_publish_course(request):
+    if request.user.profile.user_type != UserType.TEACHER:
+        return redirect('home')
+    
+    # 获取教师所有已通过审核但未上架的课程
+    approved_courses = Course.objects.filter(
+        teacher=request.user,
+        status=CourseStatus.APPROVED,
+        is_published=False
+    ).order_by('-created_at')
+    
+    # 获取搜索参数
+    search_query = request.GET.get('search', '').strip()
+    
+    if search_query:
+        approved_courses = approved_courses.filter(name__icontains=search_query)
+    
+    # 分页
+    paginator = Paginator(approved_courses, 10)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+    
+    context = {
+        'courses': page_obj,
+        'page_obj': page_obj,
+        'search_query': search_query
+    }
+    
+    return render(request, 'courses/teacher_publish_course.html', context)
+
+# 处理课程上架操作
+@login_required
+def publish_course(request, course_id):
+    if request.user.profile.user_type != UserType.TEACHER:
+        return redirect('home')
+    
+    try:
+        course = get_object_or_404(Course, id=course_id, teacher=request.user)
+        # 检查课程是否已通过审核
+        if course.status != CourseStatus.APPROVED:
+            messages.error(request, f'课程「{course.name}」尚未通过审核，无法上架')
+            return redirect('teacher_dashboard')
+        
+        course.is_published = True
+        course.save()
+        messages.success(request, f'已成功上架课程：{course.name}')
+    except Course.DoesNotExist:
+        messages.error(request, '课程不存在或您没有权限操作此课程')
+    except Exception as e:
+        messages.error(request, f'上架失败：{str(e)}')
+    
+    return redirect('teacher_dashboard')
+
+# 处理课程下架操作
+@login_required
+def unpublish_course(request, course_id):
+    if request.user.profile.user_type != UserType.TEACHER:
+        return redirect('home')
+    
+    try:
+        course = get_object_or_404(Course, id=course_id, teacher=request.user)
+        course.is_published = False
+        course.save()
+        messages.success(request, f'已成功下架课程：{course.name}')
+    except Course.DoesNotExist:
+        messages.error(request, '课程不存在或您没有权限操作此课程')
+    except Exception as e:
+        messages.error(request, f'下架失败：{str(e)}')
+    
     return redirect('teacher_dashboard')
 
 # 课程详情视图
@@ -360,12 +547,26 @@ def course_detail(request, course_id):
     enrolled_students = course.enrollments.all() if request.user.is_authenticated and request.user.profile.user_type == UserType.TEACHER else None
     # 只有已登录用户才能检查是否已选课
     is_enrolled = course.enrollments.filter(student=request.user).exists() if request.user.is_authenticated else False
+    
+    # 添加教师课表信息
+    time_slots = TimeSlot.objects.all()
+    weekdays = Weekday.choices
+    # 获取课程教师的课表
+    teacher_schedule = TeacherSchedule.objects.filter(teacher=course.teacher)
+    schedule_list = list(teacher_schedule)
+    
     return render(request, 'courses/course_detail.html', {
         'course': course,
         'enrolled_count': enrolled_count,
         'is_full': is_full,
         'enrolled_students': enrolled_students,
-        'is_enrolled': is_enrolled
+        'is_enrolled': is_enrolled,
+        'time_slots': time_slots,
+        'weekdays': weekdays,
+        'schedule_list': schedule_list,
+        'status_choices': ScheduleStatus.choices,
+        'color_choices': ScheduleColor.choices,
+        'user': request.user
     })
 
 # 创建学习空间视图
@@ -375,8 +576,18 @@ def create_learning_space(request, course_id):
     if request.user.profile.user_type != UserType.TEACHER:
         return redirect('home')
     
-    # 获取课程，确保是该教师的课程
-    course = get_object_or_404(Course, id=course_id, teacher=request.user)
+    # 首先检查课程是否存在
+    course = get_object_or_404(Course, id=course_id)
+    
+    # 然后检查课程是否属于当前教师
+    if course.teacher != request.user:
+        messages.error(request, '您没有权限为该课程创建学习空间')
+        return redirect('teacher_dashboard')
+    
+    # 检查课程是否已通过审核
+    if course.status != CourseStatus.APPROVED:
+        messages.error(request, '课程尚未通过审核，无法创建学习空间')
+        return redirect('teacher_dashboard')
     
     # 检查是否已经存在学习空间
     existing_space = LearningSpace.objects.filter(course=course).first()
@@ -484,4 +695,107 @@ def delete_space_message(request, message_id):
         messages.success(request, '留言已成功删除')
     
     return redirect('learning_space_view', space_id=space_id)
+
+# 教师课表视图
+@login_required
+def teacher_schedule(request):
+    if request.user.profile.user_type != UserType.TEACHER:
+        return redirect('home')
+    
+    # 获取所有时间段
+    time_slots = TimeSlot.objects.all()
+    
+    # 获取所有星期
+    weekdays = Weekday.choices
+    
+    # 获取教师的课表记录
+    teacher_schedule = TeacherSchedule.objects.filter(teacher=request.user)
+    
+    # 将课表记录转换为字典，便于模板高效查找
+    schedule_dict = {f'{s.weekday}_{s.time_slot.id}': s for s in teacher_schedule}
+    
+    return render(request, 'courses/teacher_schedule.html', {
+        'time_slots': time_slots,
+        'weekdays': weekdays,
+        'schedule_dict': schedule_dict,
+        'status_choices': ScheduleStatus.choices,
+        'color_choices': ScheduleColor.choices
+    })
+
+# 更新教师课表的AJAX视图
+@login_required
+def update_schedule(request):
+    if request.user.profile.user_type != UserType.TEACHER:
+        return HttpResponse('您没有权限执行此操作', status=403)
+    
+    if request.method == 'POST':
+        try:
+            # 获取请求参数
+            weekday = request.POST.get('weekday')
+            time_slot = request.POST.get('time_slot')
+            status = request.POST.get('status', ScheduleStatus.FREE)
+            color = request.POST.get('color', ScheduleColor.WHITE)
+            note = request.POST.get('note', '')
+            
+            # 记录请求参数用于调试
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.debug(f"Update schedule request params: weekday={weekday}, time_slot={time_slot}, status={status}, color={color}")
+            
+            # 参数验证
+            if not weekday:
+                return HttpResponse('缺少weekday参数', status=400)
+            if not time_slot:
+                return HttpResponse('缺少time_slot参数', status=400)
+            
+            # 获取时间段对象
+            try:
+                time_slot = TimeSlot.objects.get(id=time_slot)
+            except TimeSlot.DoesNotExist:
+                return HttpResponse(f'时间段ID {time_slot} 不存在', status=400)
+            
+            # 规范化weekday值（转换为大写以匹配数据库选项）
+            weekday = weekday.upper()
+            
+            # 检查weekday是否为有效选项
+            valid_weekdays = [choice[0] for choice in Weekday.choices]
+            if weekday not in valid_weekdays:
+                return HttpResponse(f'无效的weekday值: {weekday}, 有效值: {valid_weekdays}', status=400)
+            
+            # 检查status是否为有效选项
+            valid_statuses = [choice[0] for choice in ScheduleStatus.choices]
+            if status not in valid_statuses:
+                return HttpResponse(f'无效的status值: {status}, 有效值: {valid_statuses}', status=400)
+            
+            # 查找或创建课表记录
+            schedule, created = TeacherSchedule.objects.get_or_create(
+                teacher=request.user,
+                weekday=weekday,
+                time_slot=time_slot,
+                defaults={
+                    'status': status,
+                    'color': color,
+                    'note': note
+                }
+            )
+            
+            # 如果记录已存在，更新状态和颜色
+            if not created:
+                schedule.status = status
+                schedule.color = color
+                schedule.note = note
+                schedule.save()
+            
+            return HttpResponse('更新成功', status=200)
+        except Exception as e:
+            # 增强错误信息，包含更多调试信息
+            import traceback
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"更新失败: {str(e)}")
+            logger.error(f"详细错误: {traceback.format_exc()}")
+            error_msg = f"更新失败: {str(e)}" + "\n" + f"详细错误: {traceback.format_exc()}"
+            return HttpResponse(error_msg, status=500)
+    
+    return HttpResponse('无效的请求方法', status=400)
 

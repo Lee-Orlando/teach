@@ -1,0 +1,382 @@
+{% extends 'courses/base.html' %}
+{% load custom_filters %}
+
+{% block title %}教师课表 - 在线选课系统{% endblock %}
+
+{% block content %}
+<style>
+    /* 课表样式 */
+    .schedule-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+    }
+    
+    .schedule-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid var(--primary-color);
+    }
+    
+    .schedule-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--secondary-color);
+        margin-bottom: 0;
+    }
+    
+    /* 颜色选择器 */
+    .color-picker {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+    
+    .color-option {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        cursor: pointer;
+        border: 2px solid #ddd;
+        transition: all 0.2s ease;
+    }
+    
+    .color-option:hover,
+    .color-option.active {
+        transform: scale(1.2);
+        border-color: #333;
+    }
+    
+    /* 课表表格 */
+    .schedule-table {
+        width: 100%;
+        border-collapse: collapse;
+        box-shadow: var(--shadow);
+    }
+    
+    .schedule-table th,
+    .schedule-table td {
+        border: 1px solid #ddd;
+        text-align: center;
+        min-height: 80px;
+        height: 80px;
+        padding: 0.5rem;
+    }
+    
+    .schedule-table th {
+        background-color: var(--primary-color);
+        color: white;
+        font-weight: 600;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    
+    /* 时间列 */
+    .time-column {
+        width: 120px;
+        background-color: var(--bg-light);
+        font-weight: 600;
+        position: sticky;
+        left: 0;
+        z-index: 5;
+    }
+    
+    .time-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+    }
+    
+    .time-range {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-top: 0.25rem;
+    }
+    
+    /* 课表格子 */
+    .schedule-cell {
+        cursor: pointer;
+        transition: all 0.2s ease;
+        position: relative;
+    }
+    
+    .schedule-cell:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        z-index: 2;
+    }
+    
+    .schedule-cell-content {
+        height: 100%;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0.5rem;
+    }
+    
+    .cell-status {
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+    
+    .cell-note {
+        font-size: 0.7rem;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    
+    /* 状态说明 */
+    .status-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-top: 2rem;
+        padding: 1rem;
+        background: var(--bg-light);
+        border-radius: var(--border-radius);
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+    }
+    
+    .legend-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 1px solid #ddd;
+    }
+    
+    /* 响应式调整 */
+    @media (max-width: 768px) {
+        .schedule-container {
+            padding: 1rem;
+        }
+        
+        .schedule-table {
+            display: block;
+            overflow-x: auto;
+        }
+        
+        .schedule-table th,
+        .schedule-table td {
+            min-height: 60px;
+            height: 60px;
+            padding: 0.25rem;
+        }
+        
+        .time-column {
+            width: 80px;
+        }
+        
+        .cell-status {
+            font-size: 0.8rem;
+        }
+        
+        .cell-note {
+            font-size: 0.6rem;
+        }
+    }
+</style>
+
+<div class="schedule-container">
+    <div class="schedule-header">
+        <h1 class="schedule-title">教师课表 - {{ user.username }}</h1>
+        <div class="return-link">
+            <a href="{% url 'teacher_dashboard' %}" class="btn btn-secondary">返回教师中心</a>
+        </div>
+    </div>
+    
+    <div class="color-picker">
+        <h3 style="margin-right: 1rem; margin-bottom: 0;">选择颜色:</h3>
+        {% for color_value, color_name in color_choices %}
+            <div class="color-option" 
+                 style="background-color: {{ color_value }};"
+                 data-color="{{ color_value }}"
+                 title="{{ color_name }}"></div>
+        {% endfor %}
+    </div>
+    
+    <table class="schedule-table">
+        <thead>
+            <tr>
+                <th class="time-column">时间</th>
+                {% for weekday_value, weekday_name in weekdays %}
+                    <th>{{ weekday_name }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for time_slot in time_slots %}
+                <tr>
+                    <td class="time-column">
+                        <div class="time-slot">
+                            <span>{{ time_slot.name }}</span>
+                            <span class="time-range">
+                                {{ time_slot.start_time|time:"H:i" }}-{{ time_slot.end_time|time:"H:i" }}
+                            </span>
+                        </div>
+                    </td>
+                    
+                    {% for weekday_value, weekday_name in weekdays %}
+                        {% with schedule_key=weekday_value|add:'_'|add:time_slot.id %}
+                        {% with schedule=schedule_dict|get_item:schedule_key %}
+                        <td class="schedule-cell" 
+                            data-weekday="{{ weekday_value }}"
+                            data-time-slot="{{ time_slot.id }}"
+                            style="background-color: {{ schedule.color|default:'#FFFFFF' }};">
+                            <div class="schedule-cell-content">
+                                {% if schedule %}
+                                    <div class="cell-status">
+                                        {{ schedule.get_status_display }}
+                                    </div>
+                                    {% if schedule.note %}
+                                        <div class="cell-note">{{ schedule.note }}</div>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </td>
+                        {% endwith %}
+                        {% endwith %}
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+
+</div>
+
+<script>
+    // 课表交互逻辑
+    document.addEventListener('DOMContentLoaded', function() {
+        const colorPicker = document.querySelector('.color-picker');
+        const colorOptions = document.querySelectorAll('.color-option');
+        const scheduleCells = document.querySelectorAll('.schedule-cell');
+        
+        // 当前选择的颜色
+        let selectedColor = '#FFFFFF';
+        
+        // 状态与颜色的映射
+        const statusColorMap = {
+            '#4CAF50': 'FREE',  // 绿色-空闲
+            '#F44336': 'CLASS', // 红色-上课
+            '#2196F3': 'PREPARATION', // 蓝色-备课
+            '#FFC107': 'MEETING', // 黄色-会议
+            '#9E9E9E': 'OTHER', // 灰色-其他
+            '#FFFFFF': 'FREE'  // 白色-默认
+        };
+        
+        // 颜色选择器事件
+        colorOptions.forEach(option => {
+            option.addEventListener('click', function() {
+                // 移除所有选中状态
+                colorOptions.forEach(opt => opt.classList.remove('active'));
+                // 添加当前选中状态
+                this.classList.add('active');
+                // 更新选中的颜色
+                selectedColor = this.dataset.color;
+            });
+        });
+        
+        // 选择默认颜色
+        const defaultColorOption = document.querySelector(`[data-color="${selectedColor}"]`);
+        if (defaultColorOption) {
+            defaultColorOption.classList.add('active');
+        }
+        
+        // 课表格子点击事件 - 使用事件委托确保点击子元素也能触发
+        document.querySelector('.schedule-table').addEventListener('click', function(e) {
+            // 找到点击的单元格（可能点击的是子元素，需要向上查找）
+            const cell = e.target.closest('.schedule-cell');
+            
+            // 如果不是点击在课表格子上，不处理
+            if (!cell) {
+                console.log('未点击在课表格子上');
+                return;
+            }
+            
+            const weekday = cell.dataset.weekday;
+            const timeSlot = cell.dataset.timeSlot;
+            
+            // 调试信息
+            console.log('点击事件详情:', {
+                cell: cell,
+                weekday: weekday,
+                timeSlot: timeSlot,
+                selectedColor: selectedColor,
+                status: statusColorMap[selectedColor],
+                csrfToken: '{{ csrf_token }}',
+                target: e.target,
+                closestCell: cell
+            });
+            
+            // 更新格子颜色
+            cell.style.backgroundColor = selectedColor;
+            
+            // 获取对应的状态
+            const status = statusColorMap[selectedColor] || 'FREE';
+                
+                // 清空格子内容
+                const content = cell.querySelector('.schedule-cell-content');
+                content.innerHTML = `<div class="cell-status">
+                                        ${status === 'FREE' ? '空闲' : 
+                                          status === 'CLASS' ? '上课' : 
+                                          status === 'PREPARATION' ? '备课' : 
+                                          status === 'MEETING' ? '会议' : '其他'}
+                                    </div>`;
+                
+                // 发送AJAX请求更新数据库
+                fetch('{% url "update_schedule" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: new URLSearchParams({
+                        'weekday': weekday,
+                        'time_slot': timeSlot,
+                        'color': selectedColor,
+                        'status': status
+                    })
+                })
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    console.log('Response headers:', response.headers);
+                    return response.text();
+                })
+                .then(data => {
+                    console.log('更新成功:', data);
+                })
+                .catch(error => {
+                    console.error('更新失败:', error);
+                    console.error('请求详情:', {
+                        weekday: weekday,
+                        time_slot: timeSlot,
+                        color: selectedColor,
+                        status: status
+                    });
+                    alert('更新失败，请检查控制台获取详细信息');
+                });
+        });
+    });
+</script>
+{% endblock %}

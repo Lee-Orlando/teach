@@ -191,6 +191,113 @@
             flex-direction: column;
         }
     }
+    
+    /* 课表样式 */
+    .schedule-container {
+        margin: 2rem auto;
+        padding: 2rem;
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+    }
+    
+    .schedule-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--secondary-color);
+        margin-bottom: 1.5rem;
+    }
+    
+    /* 课表表格 */
+    .schedule-table {
+        width: 100%;
+        border-collapse: collapse;
+        box-shadow: var(--shadow);
+    }
+    
+    .schedule-table th,
+    .schedule-table td {
+        border: 1px solid #ddd;
+        text-align: center;
+        min-height: 70px;
+        height: 70px;
+        padding: 0.5rem;
+    }
+    
+    .schedule-table th {
+        background-color: var(--primary-color);
+        color: white;
+        font-weight: 600;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    
+    /* 时间列 */
+    .time-column {
+        width: 120px;
+        background-color: var(--bg-light);
+        font-weight: 600;
+        position: sticky;
+        left: 0;
+        z-index: 5;
+    }
+    
+    .time-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+    }
+    
+    .time-range {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-top: 0.25rem;
+    }
+    
+    /* 课表格子 */
+    .schedule-cell {
+        cursor: default;
+        transition: all 0.2s ease;
+        position: relative;
+    }
+    
+    .schedule-cell-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        text-align: center;
+    }
+    
+    /* 响应式调整 */
+    @media (max-width: 767.98px) {
+        .schedule-container {
+            padding: 1rem;
+        }
+        
+        .schedule-table {
+            font-size: 0.9rem;
+        }
+        
+        .schedule-table th,
+        .schedule-table td {
+            padding: 0.25rem;
+            height: auto;
+            min-height: 50px;
+        }
+        
+        .time-column {
+            width: 80px;
+        }
+        
+        .time-slot span {
+            font-size: 0.8rem;
+        }
+    }
 </style>
 
 <div class="course-detail-container">
@@ -228,6 +335,59 @@
                     {{ course.description }}
                 </div>
                 
+                <!-- 教师课表部分 -->
+                <div class="schedule-container">
+                    <h3 class="schedule-title">{{ course.teacher.username }}的课表</h3>
+                    <table class="schedule-table">
+                        <thead>
+                            <tr>
+                                <th class="time-column">时间</th>
+                                {% for weekday_value, weekday_name in weekdays %}
+                                    <th>{{ weekday_name }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for time_slot in time_slots %}
+                                <tr>
+                                    <td class="time-column">
+                                        <div class="time-slot">
+                                            <span>{{ time_slot.name }}</span>
+                                            <span class="time-range">{{ time_slot.start_time|time:"H:i" }}-{{ time_slot.end_time|time:"H:i" }}</span>
+                                        </div>
+                                    </td>
+                                    {% for weekday_value, weekday_name in weekdays %}
+                                        <td class="schedule-cell" data-weekday="{{ weekday_value }}" data-time-slot="{{ time_slot.id }}" style="background-color: #FFFFFF;">
+                                            <div class="schedule-cell-content">
+                                                {% for schedule in schedule_list %}
+                                                    {% if schedule.weekday == weekday_value and schedule.time_slot.id == time_slot.id %}
+                                                        <div class="cell-status">{{ schedule.get_status_display }}</div>
+                                                        {% if schedule.note %}<div class="cell-note">{{ schedule.note }}</div>{% endif %}
+                                                        <style>.schedule-cell[data-weekday="{{ weekday_value }}"][data-time-slot="{{ time_slot.id }}"] { background-color: {{ schedule.color|default:'#FFFFFF' }}; }</style>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </div>
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    
+
+                </div>
+                
+                <!-- 课程视频 -->
+                {% if course.course_video %}
+                <div class="course-video-container" style="padding: 2rem;">
+                    <h4>课程视频</h4>
+                    <video width="100%" controls>
+                        <source src="{{ course.course_video.url }}" type="video/mp4">
+                        您的浏览器不支持视频播放。
+                    </video>
+                </div>
+                {% endif %}
+                
                 <!-- 底部图片 -->
                 {% if course.bottom_image %}
                 <div class="bottom-image-container">
@@ -247,11 +407,17 @@
                 <div class="text-muted mb-2">未登录用户</div>
             {% endif %}
             
-            <!-- 如果学习空间不存在，显示开课按钮 -->
+            <!-- 如果学习空间不存在，且当前用户是课程教师，且课程已通过审核，显示开课按钮 -->
             {% if not course.learning_space %}
-                <a href="{% url 'create_learning_space' course.id %}" class="btn btn-success">
-                    <i class="fas fa-lock"></i> 开课
-                </a>
+                {% if request.user == course.teacher and course.status == 'APPROVED' %}
+                    <a href="{% url 'create_learning_space' course.id %}" class="btn btn-success">
+                        <i class="fas fa-lock"></i> 开课
+                    </a>
+                {% elif request.user == course.teacher and course.status != 'APPROVED' %}
+                    <button class="btn btn-secondary" disabled>
+                        <i class="fas fa-lock"></i> 课程未通过审核，无法开课
+                    </button>
+                {% endif %}
             {% else %}
                 <!-- 如果学习空间已存在，显示进入学习空间按钮 -->
                 <a href="{% url 'learning_space_view' course.learning_space.id %}" class="btn btn-primary">
